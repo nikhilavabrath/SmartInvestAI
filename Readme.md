@@ -1,19 +1,20 @@
-# SmartInvestAI - Honest AI-Driven Stock Trend Prediction
+# SmartInvestAI
 
-A stock trend prediction system that treats "the model is close to a naive
-baseline" as a real, reportable finding rather than something to hide. Every
-prediction is shown next to what a trivial "assume no change" guess would
-have gotten, because that comparison is the whole point of the project.
+A stock trend app that predicts prices, explains each prediction, and shows it next to a simple "nothing changes" guess. When the model doesn't beat that guess, the app says so.
 
-## Why this project is built the way it is
+**Stack:** Python · Flask · TensorFlow/Keras (LSTM) · XGBoost · SHAP · VADER · pandas · pytest · Chart.js
 
-Short-horizon stock price movement is close to a random walk — a well-known
-finding in finance, and one this project independently reproduces rather than
-ignores. Four separate experiments (single-ticker, more data, pooled across
-10 tickers, and a 576-config hyperparameter search) all failed to
-meaningfully beat a naive "predict no change" baseline for 1-day direction.
-That's treated as a real result, not a bug to keep chasing — see
-**Backtested results** below.
+## Highlights
+
+- **Two model types:** LSTM for price, XGBoost for up or down direction
+- **No data leakage:** training, validation and test data are split by date
+- **Explained predictions:** SHAP shows which indicators drove each result
+- **Chat agent:** a tool-calling loop written by hand, without LangChain, that handles bad arguments, tool errors and repeated calls
+- **39 automated tests** that run without network access or API keys
+
+## Main finding
+
+One-day stock movement is close to random. Four experiments (one ticker, more data, 10 tickers pooled, and a 576-setting search) did not meaningfully beat the simple guess on one-day direction. I report that as the result instead of hiding it.
 
 ## Architecture
 
@@ -36,15 +37,8 @@ models/
   lstm_price_model.py      Multivariate LSTM, predicts % return not price
                           level (see "Bugs found" below for why)
   lstm_multiday_model.py   Direct 5-day multi-horizon LSTM (not autoregressive)
-tests/              pytest suite, 30+ tests, all data fetching mocked
+tests/              39 pytest tests, all data fetching mocked
 ```
-
-## Tech stack
-
-Python, Flask, yfinance, pandas-ta, scikit-learn, XGBoost, TensorFlow/Keras,
-SHAP, VADER sentiment, NewsAPI, Chart.js, Plotly. Agent: hand-rolled
-tool-calling loop against Groq's free-tier API (OpenAI-compatible), no
-LangChain/LangGraph — built manually to actually understand the mechanics.
 
 ## Setup
 
@@ -68,8 +62,8 @@ pip install pytest
 pytest                  # everything (~60s, includes real model training)
 pytest -m "not slow"    # fast subset (~10s), skips model training
 ```
-See `TESTING.md` for what's covered, what's deliberately not covered, and a
-manual-testing checklist for things that depend on live external APIs.
+All data fetching is mocked, so the live Yahoo Finance, NewsAPI and Groq calls
+are not covered by these tests.
 
 ## Backtested results
 
@@ -80,7 +74,7 @@ see `utils/evaluation.py`):
 |---|---|---|---|---|
 | Direction (1-day) | F1 | 0.40–0.55 (ticker-dependent) | 0.00–0.70 | Inconsistent |
 | Price (1-day) | RMSE | 5.08 | 5.11 | Essentially tied |
-| Direction (pooled, 10 tickers, 576-config tuned) | F1 | 0.71 | 0.70 | Yes |
+| Direction (pooled, 10 tickers, 576-config tuned) | F1 | 0.71 | 0.70 | By 0.01 only |
 
 These are checked live per-ticker in the app's "Model performance,
 backtested" panel and the agent's `get_backtested_performance` tool - not
